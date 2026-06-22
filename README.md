@@ -1,0 +1,5 @@
+- The repo is the week 2 assignment of MLOPS course involving data version control.
+- It contains .dvc configure files.
+- It also contains train.py which a simple pipeline of training for IRIS dataset, which is obtained from the week 1 assignment.
+- Subsequently, the dataset has been modified and model has been trained.
+- A total of three versions of dataset and model pickle files have been pushed to the repo using different tags.
