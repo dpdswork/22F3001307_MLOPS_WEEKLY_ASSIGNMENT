@@ -12,8 +12,8 @@ def main():
     # Load dataset
     df = pd.read_csv("iris.csv")
 
-    X = df.drop("target", axis=1)
-    y = df["target"]
+    X = df.drop("species", axis=1)
+    y = df["species"]
 
     # Split dataset
     X_train, X_test, y_train, y_test = train_test_split(
