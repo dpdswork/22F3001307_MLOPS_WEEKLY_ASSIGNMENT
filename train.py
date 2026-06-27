@@ -2,50 +2,103 @@ import os
 import joblib
 import pandas as pd
 
-from sklearn.model_selection import train_test_split
+from feast import FeatureStore
+
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
 
 
-def main():
+# -----------------------------
+# Connect to Feast repository
+# -----------------------------
+store = FeatureStore(
+    repo_path="feature_repo/feature_repo"
+)
 
-    # Load dataset
-    df = pd.read_csv("iris.csv")
+# -----------------------------
+# Entity dataframe
+# -----------------------------
+entity_df = pd.read_parquet("iris_feast.parquet")[
+    ["iris_id", "event_timestamp"]
+]
 
-    X = df.drop("species", axis=1)
-    y = df["species"]
+# -----------------------------
+# Retrieve historical features
+# -----------------------------
+training_df = store.get_historical_features(
+    entity_df=entity_df,
+    features=[
+        "iris_features:sepal_length",
+        "iris_features:sepal_width",
+        "iris_features:petal_length",
+        "iris_features:petal_width",
+    ],
+).to_df()
 
-    # Split dataset
-    X_train, X_test, y_train, y_test = train_test_split(
-        X,
-        y,
-        test_size=0.2,
-        random_state=42,
-        stratify=y,
-    )
+# -----------------------------
+# Add labels
+# -----------------------------
+labels = pd.read_parquet("iris_feast.parquet")[
+    ["iris_id", "species"]
+]
 
-    # Train model
-    model = RandomForestClassifier(
-        n_estimators=100,
-        random_state=42
-    )
+training_df = training_df.merge(
+    labels,
+    on="iris_id",
+)
 
-    model.fit(X_train, y_train)
+# -----------------------------
+# Prepare training data
+# -----------------------------
+X = training_df[
+    [
+        "sepal_length",
+        "sepal_width",
+        "petal_length",
+        "petal_width",
+    ]
+]
 
-    # Evaluate
-    predictions = model.predict(X_test)
+y = training_df["species"]
 
-    accuracy = accuracy_score(y_test, predictions)
+# -----------------------------
+# Train/Test split
+# -----------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y,
+)
 
-    print(f"Accuracy : {accuracy:.4f}")
+# -----------------------------
+# Train model
+# -----------------------------
+model = RandomForestClassifier(
+    random_state=42,
+)
 
-    # Save model
-    os.makedirs("../models", exist_ok=True)
+model.fit(X_train, y_train)
 
-    joblib.dump(model, "../models/iris_model.pkl")
+predictions = model.predict(X_test)
 
-    print("Model saved successfully.")
+accuracy = accuracy_score(
+    y_test,
+    predictions,
+)
 
+print(f"Accuracy : {accuracy:.4f}")
 
-if __name__ == "__main__":
-    main()
+# -----------------------------
+# Save model
+# -----------------------------
+os.makedirs("models", exist_ok=True)
+
+joblib.dump(
+    model,
+    "models/iris_model.pkl",
+)
+
+print("Model saved.")
