@@ -1,4 +1,4 @@
-# MLOps Weekly Assignment – Week 3 (AI-generated)
+# MLOps Assignment – Week 3 (AI-generated)
 
 ## Overview
 
@@ -231,20 +231,6 @@ Steps:
 4. Predict the Iris species.
 
 Predictions obtained using Feast were verified to be consistent with predictions obtained directly from the dataset.
-
----
-
-# Benefits of Using Feast
-
-Integrating Feast into the machine learning pipeline provides several advantages:
-
-* Single source of truth for feature definitions
-* Consistent features during training and inference
-* Prevention of training-serving skew
-* Reusable feature engineering across projects
-* Simplified feature management
-* Support for both online and offline feature retrieval
-* Improved maintainability of ML pipelines
 
 ---
 
