@@ -25,10 +25,14 @@ jobs:
           python-version: "3.12"
 
       # Install project dependencies
-      - name: Install dependencies
+      - name: Install project dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip setuptools wheel
           pip install -r requirements.txt
+
+      - name: Install CML
+        run: |
+          pip install cml
 
       # Authenticate to Google Cloud using Workload Identity Federation
       - name: Authenticate to Google Cloud
