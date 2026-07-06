@@ -43,7 +43,7 @@ def test_model_accuracy(model, evaluation_data):
 
     accuracy = accuracy_score(y_test, predictions)
 
-    assert accuracy >= 1.01
+    assert accuracy >= 0.90
 
 
 def test_model_precision(model, evaluation_data):
