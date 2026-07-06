@@ -30,9 +30,8 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install -r requirements.txt
 
-      - name: Install CML
-        run: |
-          pip install cml
+      - name: Setup CML
+        uses: iterative/setup-cml@v2
 
       # Authenticate to Google Cloud using Workload Identity Federation
       - name: Authenticate to Google Cloud
@@ -67,10 +66,19 @@ jobs:
         run: |
           pytest -v
 
+      # Generate evaluation report
       - name: Generate evaluation report
         run: |
           python generate_report.py
 
+      # Save report as workflow artifact
+      - name: Upload evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-report
+          path: report.md
+
+      # Publish report on Pull Requests
       - name: Publish CML report
         if: github.event_name == 'pull_request'
         env:
