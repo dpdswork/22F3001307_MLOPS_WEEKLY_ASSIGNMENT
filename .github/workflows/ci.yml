@@ -62,3 +62,14 @@ jobs:
       - name: Run unit tests
         run: |
           pytest -v
+
+      - name: Generate evaluation report
+        run: |
+          python generate_report.py
+
+      - name: Publish CML report
+        if: github.event_name == 'pull_request'
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cml comment create report.md
