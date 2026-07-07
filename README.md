@@ -1,0 +1,4 @@
+- In this week's assignment, I explored the concept of continous integration.
+- I used a previous assignment and created CI pipeline for it using GitHub/Actions
+- The pipeline was finally integrated with CML to track the quality of the project
+- This branch contains the relevant files related to the assignment
