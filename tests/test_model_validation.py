@@ -1,22 +1,53 @@
-import joblib
+import os
+import mlflow
 import pytest
 import pandas as pd
 
-from pathlib import Path
+from mlflow import MlflowClient
 
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
-from sklearn.metrics import precision_score
-from sklearn.metrics import recall_score
-from sklearn.metrics import f1_score
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+)
 
 
+# --------------------------------------------------
+# Load latest registered model from MLflow Registry
+# --------------------------------------------------
 @pytest.fixture(scope="module")
 def model():
-    assert Path("model.pkl").exists()
-    return joblib.load("model.pkl")
+
+    tracking_uri = os.getenv(
+        "MLFLOW_TRACKING_URI",
+        f"sqlite:///{os.path.abspath('mlflow.db')}"
+    )
+
+    mlflow.set_tracking_uri(tracking_uri)
+
+    client = MlflowClient()
+
+    versions = client.search_model_versions(
+        "name='IrisClassifier'"
+    )
+
+    latest = max(
+        versions,
+        key=lambda v: int(v.version)
+    )
+
+    model_uri = f"models:/IrisClassifier/{latest.version}"
+
+    print(f"\nLoading model: {model_uri}")
+
+    return mlflow.pyfunc.load_model(model_uri)
 
 
+# --------------------------------------------------
+# Load evaluation dataset
+# --------------------------------------------------
 @pytest.fixture(scope="module")
 def evaluation_data():
 
@@ -34,35 +65,10 @@ def evaluation_data():
 
     return X_test, y_test
 
-def evaluate_model(model, X_test, y_test):
-    from sklearn.metrics import (
-        accuracy_score,
-        precision_score,
-        recall_score,
-        f1_score,
-    )
 
-    predictions = model.predict(X_test)
-
-    return {
-        "accuracy": accuracy_score(y_test, predictions),
-        "precision": precision_score(
-            y_test,
-            predictions,
-            average="weighted"
-        ),
-        "recall": recall_score(
-            y_test,
-            predictions,
-            average="weighted"
-        ),
-        "f1": f1_score(
-            y_test,
-            predictions,
-            average="weighted"
-        ),
-    }
-
+# --------------------------------------------------
+# Accuracy
+# --------------------------------------------------
 def test_model_accuracy(model, evaluation_data):
 
     X_test, y_test = evaluation_data
@@ -74,6 +80,9 @@ def test_model_accuracy(model, evaluation_data):
     assert accuracy >= 0.90
 
 
+# --------------------------------------------------
+# Precision
+# --------------------------------------------------
 def test_model_precision(model, evaluation_data):
 
     X_test, y_test = evaluation_data
@@ -89,6 +98,9 @@ def test_model_precision(model, evaluation_data):
     assert precision >= 0.90
 
 
+# --------------------------------------------------
+# Recall
+# --------------------------------------------------
 def test_model_recall(model, evaluation_data):
 
     X_test, y_test = evaluation_data
@@ -104,6 +116,9 @@ def test_model_recall(model, evaluation_data):
     assert recall >= 0.90
 
 
+# --------------------------------------------------
+# F1 Score
+# --------------------------------------------------
 def test_model_f1(model, evaluation_data):
 
     X_test, y_test = evaluation_data
