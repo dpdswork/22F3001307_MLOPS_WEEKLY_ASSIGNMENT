@@ -1,5 +1,8 @@
+import os
 import pandas as pd
 import joblib
+import mlflow
+import mlflow.sklearn
 
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
@@ -9,6 +12,12 @@ from sklearn.metrics import (
     recall_score,
     f1_score,
 )
+
+# --------------------------------------------------
+# MLflow Configuration
+# --------------------------------------------------
+mlflow.set_tracking_uri(f"sqlite:///{os.path.abspath('mlflow.db')}")
+mlflow.set_experiment("Iris Hyperparameter Tuning")
 
 # --------------------------------------------------
 # Load Dataset
@@ -49,48 +58,80 @@ print("=" * 60)
 for n_estimators in n_estimators_list:
     for max_depth in max_depth_list:
 
-        model = RandomForestClassifier(
-            n_estimators=n_estimators,
-            max_depth=max_depth,
-            random_state=42,
-        )
+        run_name = f"rf_{n_estimators}_depth_{max_depth}"
 
-        model.fit(X_train, y_train)
+        with mlflow.start_run(run_name=run_name):
 
-        predictions = model.predict(X_test)
+            model = RandomForestClassifier(
+                n_estimators=n_estimators,
+                max_depth=max_depth,
+                random_state=42,
+            )
 
-        accuracy = accuracy_score(y_test, predictions)
+            # --------------------------
+            # Log Hyperparameters
+            # --------------------------
+            mlflow.log_param("n_estimators", n_estimators)
+            mlflow.log_param("max_depth", max_depth)
 
-        precision = precision_score(
-            y_test,
-            predictions,
-            average="weighted",
-        )
+            # --------------------------
+            # Train
+            # --------------------------
+            model.fit(X_train, y_train)
 
-        recall = recall_score(
-            y_test,
-            predictions,
-            average="weighted",
-        )
+            predictions = model.predict(X_test)
 
-        f1 = f1_score(
-            y_test,
-            predictions,
-            average="weighted",
-        )
+            # --------------------------
+            # Metrics
+            # --------------------------
+            accuracy = accuracy_score(y_test, predictions)
 
-        print("\n" + "-" * 50)
-        print(f"Experiment")
-        print(f"n_estimators : {n_estimators}")
-        print(f"max_depth    : {max_depth}")
-        print(f"Accuracy     : {accuracy:.4f}")
-        print(f"Precision    : {precision:.4f}")
-        print(f"Recall       : {recall:.4f}")
-        print(f"F1 Score     : {f1:.4f}")
+            precision = precision_score(
+                y_test,
+                predictions,
+                average="weighted",
+            )
 
-        if f1 > best_f1:
-            best_f1 = f1
-            best_model = model
+            recall = recall_score(
+                y_test,
+                predictions,
+                average="weighted",
+            )
+
+            f1 = f1_score(
+                y_test,
+                predictions,
+                average="weighted",
+            )
+
+            # --------------------------
+            # Log Metrics
+            # --------------------------
+            mlflow.log_metric("accuracy", accuracy)
+            mlflow.log_metric("precision", precision)
+            mlflow.log_metric("recall", recall)
+            mlflow.log_metric("f1_score", f1)
+
+            # --------------------------
+            # Log Model
+            # --------------------------
+            mlflow.sklearn.log_model(
+                sk_model=model,
+                artifact_path="model",
+            )
+
+            print("\n" + "-" * 50)
+            print(f"Run Name     : {run_name}")
+            print(f"n_estimators : {n_estimators}")
+            print(f"max_depth    : {max_depth}")
+            print(f"Accuracy     : {accuracy:.4f}")
+            print(f"Precision    : {precision:.4f}")
+            print(f"Recall       : {recall:.4f}")
+            print(f"F1 Score     : {f1:.4f}")
+
+            if f1 > best_f1:
+                best_f1 = f1
+                best_model = model
 
 # --------------------------------------------------
 # Save Best Model
@@ -100,5 +141,5 @@ joblib.dump(best_model, "model.pkl")
 print("\n" + "=" * 60)
 print("Hyperparameter tuning complete.")
 print(f"Best F1 Score : {best_f1:.4f}")
-print("Best model saved as 'model.pkl'")
+print("Best model saved as model.pkl")
 print("=" * 60)
