@@ -21,7 +21,7 @@ TRACKING_URI = os.getenv(
 )
 
 mlflow.set_tracking_uri(TRACKING_URI)
-mlflow.set_experiment("Iris Hyperparameter Tuning")
+mlflow.set_experiment("Iris Hyperparameter Tuning GCS")
 
 # --------------------------------------------------
 # Load Dataset
