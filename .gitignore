@@ -1,1 +1,9 @@
 /iris.csv
+/model.pkl
+
+mlruns/
+mlartifacts/
+mlflow.db
+*.db
+
+.venv/

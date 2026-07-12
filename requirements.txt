@@ -3,3 +3,4 @@ scikit-learn
 joblib
 dvc-gs
 pytest
+mlflow==2.13.2

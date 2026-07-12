@@ -29,13 +29,14 @@ jobs:
       # Install project dependencies
       - name: Install project dependencies
         run: |
-          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # Setup CML
       - name: Setup CML
         uses: iterative/setup-cml@v2
 
-      # Authenticate to Google Cloud using Workload Identity Federation
+      # Authenticate to Google Cloud
       - name: Authenticate to Google Cloud
         id: auth
         uses: google-github-actions/auth@v2
@@ -47,23 +48,33 @@ jobs:
       - name: Set up Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      # Verify authentication
+      # Verify Google Cloud authentication
       - name: Verify Google Cloud authentication
         run: |
           gcloud auth list
           gcloud config list
 
-      # Pull dataset and model from DVC remote (GCS)
-      - name: Pull DVC artifacts
+      # Pull dataset from DVC
+      - name: Pull dataset from DVC
         run: |
           dvc pull
 
-      # Verify downloaded files
-      - name: Verify downloaded artifacts
+      # Verify dataset
+      - name: Verify dataset
         run: |
           ls -la
 
-      # Run pytest
+      # Configure MLflow Tracking Server
+      - name: Configure MLflow Tracking URI
+        run: |
+          echo "MLFLOW_TRACKING_URI=${{ secrets.MLFLOW_TRACKING_URI }}" >> $GITHUB_ENV
+
+      # Load latest registered model and run evaluation
+      - name: Evaluate latest model from MLflow Registry
+        run: |
+          python evaluate.py
+
+      # Run unit tests
       - name: Run unit tests
         run: |
           pytest -v
@@ -73,7 +84,7 @@ jobs:
         run: |
           python generate_report.py
 
-      # Save report as workflow artifact
+      # Upload report
       - name: Upload evaluation report
         uses: actions/upload-artifact@v4
         with:
