@@ -16,7 +16,12 @@ from sklearn.metrics import (
 # --------------------------------------------------
 # MLflow Configuration
 # --------------------------------------------------
-mlflow.set_tracking_uri(f"sqlite:///{os.path.abspath('mlflow.db')}")
+TRACKING_URI = os.getenv(
+    "MLFLOW_TRACKING_URI",
+    f"sqlite:///{os.path.abspath('mlflow.db')}"
+)
+mlflow.set_tracking_uri(TRACKING_URI)
+
 mlflow.set_experiment("Iris Hyperparameter Tuning")
 
 # --------------------------------------------------
