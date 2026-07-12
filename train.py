@@ -1,33 +1,104 @@
-# train.py
-import os
 import pandas as pd
-from sklearn.datasets import load_iris
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LogisticRegression
 import joblib
 
-# 1. Load the dataset (Expects 'iris.csv' in the same folder)
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+)
+
+# --------------------------------------------------
+# Load Dataset
+# --------------------------------------------------
 DATA_FILE = "iris.csv"
 
-# if not os.path.exists(DATA_FILE):
-#     print(f"'{DATA_FILE}' not found! Creating a default one from sklearn...")
-#     iris = load_iris()
-#     df = pd.DataFrame(data=iris.data, columns=iris.feature_names)
-#     df['target'] = iris.target
-#     df.to_csv(DATA_FILE, index=False)
-
-# Read the local data
 df = pd.read_csv(DATA_FILE)
-X = df.drop(columns=['species'])
-y = df['species']
 
-# 2. Split and Train
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-model = LogisticRegression(max_iter=200)
-model.fit(X_train, y_train)
+X = df.drop(columns=["species"])
+y = df["species"]
 
-# 3. Save the model artifact
-ARTIFACT_NAME = "model.pkl"
-joblib.dump(model, ARTIFACT_NAME)
-print(f"Training complete! Model saved as '{ARTIFACT_NAME}'")
-print(f"Dataset rows used: {len(df)}")
+# --------------------------------------------------
+# Train/Test Split
+# --------------------------------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+)
+
+# --------------------------------------------------
+# Hyperparameter Search Space
+# --------------------------------------------------
+n_estimators_list = [10, 50, 100]
+max_depth_list = [2, 5, None]
+
+best_model = None
+best_f1 = -1
+
+print("=" * 60)
+print("Starting Hyperparameter Tuning")
+print("=" * 60)
+
+# --------------------------------------------------
+# Hyperparameter Tuning Loop
+# --------------------------------------------------
+for n_estimators in n_estimators_list:
+    for max_depth in max_depth_list:
+
+        model = RandomForestClassifier(
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            random_state=42,
+        )
+
+        model.fit(X_train, y_train)
+
+        predictions = model.predict(X_test)
+
+        accuracy = accuracy_score(y_test, predictions)
+
+        precision = precision_score(
+            y_test,
+            predictions,
+            average="weighted",
+        )
+
+        recall = recall_score(
+            y_test,
+            predictions,
+            average="weighted",
+        )
+
+        f1 = f1_score(
+            y_test,
+            predictions,
+            average="weighted",
+        )
+
+        print("\n" + "-" * 50)
+        print(f"Experiment")
+        print(f"n_estimators : {n_estimators}")
+        print(f"max_depth    : {max_depth}")
+        print(f"Accuracy     : {accuracy:.4f}")
+        print(f"Precision    : {precision:.4f}")
+        print(f"Recall       : {recall:.4f}")
+        print(f"F1 Score     : {f1:.4f}")
+
+        if f1 > best_f1:
+            best_f1 = f1
+            best_model = model
+
+# --------------------------------------------------
+# Save Best Model
+# --------------------------------------------------
+joblib.dump(best_model, "model.pkl")
+
+print("\n" + "=" * 60)
+print("Hyperparameter tuning complete.")
+print(f"Best F1 Score : {best_f1:.4f}")
+print("Best model saved as 'model.pkl'")
+print("=" * 60)
