@@ -1,3 +1,6 @@
+fastapi
+uvicorn
+pydantic
 setuptools==70.3.0
 pandas
 scikit-learn
