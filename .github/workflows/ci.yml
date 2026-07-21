@@ -1,7 +1,9 @@
-name: CI Pipeline
+name: CI/CD Pipeline
 
 on:
   push:
+    branches:
+      - week_6
   pull_request:
   workflow_dispatch:
 
@@ -13,6 +15,7 @@ permissions:
 
 jobs:
   test:
+    name: Test and Evaluate
     runs-on: ubuntu-latest
 
     steps:
@@ -26,7 +29,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Install project dependencies
+      # Install dependencies
       - name: Install project dependencies
         run: |
           python -m pip install --upgrade pip
@@ -48,7 +51,7 @@ jobs:
       - name: Set up Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      # Verify Google Cloud authentication
+      # Verify authentication
       - name: Verify Google Cloud authentication
         run: |
           gcloud auth list
@@ -64,12 +67,12 @@ jobs:
         run: |
           ls -la
 
-      # Configure MLflow Tracking Server
+      # Configure MLflow Tracking URI
       - name: Configure MLflow Tracking URI
         run: |
           echo "MLFLOW_TRACKING_URI=${{ secrets.MLFLOW_TRACKING_URI }}" >> $GITHUB_ENV
 
-      # Load latest registered model and run evaluation
+      # Evaluate latest model
       - name: Evaluate latest model from MLflow Registry
         run: |
           python evaluate.py
@@ -91,10 +94,58 @@ jobs:
           name: evaluation-report
           path: report.md
 
-      # Publish report on Pull Requests
+      # Publish report on PRs
       - name: Publish CML report
         if: github.event_name == 'pull_request'
         env:
           REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cml comment create report.md
+
+  docker-build-push:
+    name: Build and Push Docker Image
+    needs: test
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      # Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Authenticate to Google Cloud
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      # Install Google Cloud SDK
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      # Configure Docker authentication
+      - name: Configure Docker for Artifact Registry
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+
+      # Build Docker image
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/iris-docker-repo/iris-api:${{ github.sha }} \
+            .
+
+          docker tag \
+            us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/iris-docker-repo/iris-api:${{ github.sha }} \
+            us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/iris-docker-repo/iris-api:latest
+
+      # Push Docker images
+      - name: Push Docker images
+        run: |
+          docker push us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/iris-docker-repo/iris-api:${{ github.sha }}
+
+          docker push us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/iris-docker-repo/iris-api:latest
