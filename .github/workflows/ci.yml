@@ -46,6 +46,7 @@ jobs:
       - name: Build Docker Image
         run: |
           docker build \
+          --build-arg MLFLOW_TRACKING_URI=${{ secrets.MLFLOW_TRACKING_URI }} \
           -t ${REGION}-docker.pkg.dev/${PROJECT_ID}/${GAR_REPOSITORY}/${IMAGE_NAME}:latest \
           .
 
