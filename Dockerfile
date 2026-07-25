@@ -17,11 +17,7 @@ COPY . .
 #   -t iris-api:v2 .
 # -------------------------------------------------------
 
-ARG MLFLOW_TRACKING_URI
-ENV MLFLOW_TRACKING_URI=${MLFLOW_TRACKING_URI}
 
-# Download latest registered model into /app/model
-RUN python download_model.py
 
 EXPOSE 8000
 
