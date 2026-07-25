@@ -128,11 +128,24 @@ jobs:
 
       - name: Verify Endpoint
         run: |
-          curl --fail \
-           -X POST \
-           -H "Content-Type: application/json" \
-           -d '{"sepal_length":5.1,"sepal_width":3.5,"petal_length":1.4,"petal_width":0.2}' \
-            http://${{ env.API_IP }}/predict
+          echo "Waiting for API to become reachable..."
+          for i in {1..30}; do
+            if curl --fail \
+              -X POST \
+              -H "Content-Type: application/json" \
+              -d '{"sepal_length":5.1,"sepal_width":3.5,"petal_length":1.4,"petal_width":0.2}' \
+              http://${{ env.API_IP }}/predict; then
+
+              echo "API is ready."
+              exit 0
+            fi
+
+            echo "Attempt $i failed. Retrying in 10 seconds..."
+            sleep 10
+          done
+
+          echo "API did not become ready in time."
+          exit 1
 
 
       - name: Install wrk
