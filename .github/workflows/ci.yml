@@ -23,6 +23,7 @@ env:
 jobs:
 
   test:
+    name: Test Application
     runs-on: ubuntu-latest
 
     steps:
@@ -37,19 +38,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Install CML
-        uses: iterative/setup-cml@v2
-
-      - name: Run Evaluation
-        run: python evaluate.py
-
-      - name: Generate Report
-        run: python generate_report.py
-
-      - name: Comment CML Report
-        env:
-          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: cml comment create report.md
+      - name: Run Unit Tests
+        run: |
+          pytest
 
   docker-build-push:
     name: Build and Push Docker Image
@@ -151,7 +142,7 @@ jobs:
 
       - name: Run Stress Test
         run: |
-          wrk -t4 -c100 -d30s http://${{ env.API_IP }}/ | tee wrk-report.txt
+          wrk -t4 -c1000 -d30s http://${{ env.API_IP }}/ | tee wrk-report.txt
 
       - name: Upload wrk Report
         uses: actions/upload-artifact@v4
