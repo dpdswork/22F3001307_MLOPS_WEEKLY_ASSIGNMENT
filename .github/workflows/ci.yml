@@ -155,8 +155,10 @@ jobs:
 
       - name: Run Stress Test
         run: |
+          echo "Testing URL: http://${{ env.API_IP }}/predict"
+
           wrk -t4 -c1000 -d30s \
-            -s scripts/post.lua \ 
+            -s scripts/post.lua \
             http://${{ env.API_IP }}/predict | tee wrk-report.txt
 
       - name: Upload wrk Report
