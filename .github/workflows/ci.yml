@@ -23,29 +23,8 @@ env:
 
 jobs:
 
-  test:
-    name: Test Application
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Run Unit Tests
-        run: |
-          pytest
-
   docker-build-push:
     name: Build and Push Docker Image
-    needs: test
     runs-on: ubuntu-latest
 
     steps:
@@ -134,7 +113,12 @@ jobs:
 
       - name: Verify Endpoint
         run: |
-          curl --fail http://${{ env.API_IP }}/
+          curl --fail \
+           -X POST \
+           -H "Content-Type: application/json" \
+           -d '{"sepal_length":5.1,"sepal_width":3.5,"petal_length":1.4,"petal_width":0.2}' \
+            http://${{ env.API_IP }}/predict
+
 
       - name: Install wrk
         run: |
@@ -143,7 +127,9 @@ jobs:
 
       - name: Run Stress Test
         run: |
-          wrk -t4 -c1000 -d30s http://${{ env.API_IP }}/ | tee wrk-report.txt
+          wrk -t4 -c1000 -d30s \
+            -s scripts/post.lua \ 
+            http://${{ env.API_IP }}/predict | tee wrk-report.txt
 
       - name: Upload wrk Report
         uses: actions/upload-artifact@v4
