@@ -1,2 +1,4 @@
-/iris.csv
-/model.pkl
+__pycache__/ 
+*.pyc
+mlruns/ 
+*.db

@@ -1,4 +1,0 @@
-[core]
-    remote = gcs_remote
-['remote "gcs_remote"']
-    url = gs://my-week2-dvc-mlops-bucket-2026/dvc-store
