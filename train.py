@@ -1,33 +1,120 @@
-# train.py
 import os
+
+import mlflow
 import pandas as pd
-from sklearn.datasets import load_iris
+
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+)
 from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LogisticRegression
-import joblib
 
-# 1. Load the dataset (Expects 'iris.csv' in the same folder)
-DATA_FILE = "iris.csv"
 
-# if not os.path.exists(DATA_FILE):
-#     print(f"'{DATA_FILE}' not found! Creating a default one from sklearn...")
-#     iris = load_iris()
-#     df = pd.DataFrame(data=iris.data, columns=iris.feature_names)
-#     df['target'] = iris.target
-#     df.to_csv(DATA_FILE, index=False)
+# ----------------------------
+# MLflow
+# ----------------------------
 
-# Read the local data
-df = pd.read_csv(DATA_FILE)
-X = df.drop(columns=['species'])
-y = df['species']
+mlflow.set_tracking_uri("sqlite:///mlflow.db")
+mlflow.set_experiment("IRIS Poisoning Experiment")
 
-# 2. Split and Train
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-model = LogisticRegression(max_iter=200)
-model.fit(X_train, y_train)
 
-# 3. Save the model artifact
-ARTIFACT_NAME = "model.pkl"
-joblib.dump(model, ARTIFACT_NAME)
-print(f"Training complete! Model saved as '{ARTIFACT_NAME}'")
-print(f"Dataset rows used: {len(df)}")
+# ----------------------------
+# Dataset paths
+# ----------------------------
+
+datasets = {
+    "0": "iris.csv",
+    "5": "poisoned_data/iris_5.csv",
+    "10": "poisoned_data/iris_10.csv",
+    "50": "poisoned_data/iris_50.csv",
+}
+
+
+for poisoning_level, dataset_path in datasets.items():
+
+    print(f"\nTraining with {poisoning_level}% poisoned data")
+
+    df = pd.read_csv(dataset_path)
+
+    X = df.drop(columns=["species"])
+    y = df["species"]
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.2,
+        random_state=42,
+        stratify=y,
+    )
+
+    model = RandomForestClassifier(
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+
+    accuracy = accuracy_score(y_test, predictions)
+
+    precision = precision_score(
+        y_test,
+        predictions,
+        average="weighted",
+    )
+
+    recall = recall_score(
+        y_test,
+        predictions,
+        average="weighted",
+    )
+
+    f1 = f1_score(
+        y_test,
+        predictions,
+        average="weighted",
+    )
+
+    with mlflow.start_run(
+        run_name=f"{poisoning_level}_percent_poison"
+    ):
+
+        mlflow.log_param(
+            "poisoning_level",
+            poisoning_level
+        )
+
+        mlflow.log_metric(
+            "accuracy",
+            accuracy,
+        )
+
+        mlflow.log_metric(
+            "precision",
+            precision,
+        )
+
+        mlflow.log_metric(
+            "recall",
+            recall,
+        )
+
+        mlflow.log_metric(
+            "f1_score",
+            f1,
+        )
+
+        mlflow.sklearn.log_model(
+            model,
+            artifact_path="model",
+        )
+
+    print(f"Accuracy : {accuracy:.4f}")
+    print(f"Precision: {precision:.4f}")
+    print(f"Recall   : {recall:.4f}")
+    print(f"F1 Score : {f1:.4f}")
+
+print("\nCompleted.")
