@@ -1,0 +1,2 @@
+- This branch contains files for Week 9 Assignment of MLops.
+- In this week, we learned about Fairlearn for finding biases in the model, Evidently for finding drift in model, data or concept and SHAP for explainability of model 
